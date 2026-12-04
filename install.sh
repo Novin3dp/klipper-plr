@@ -36,6 +36,18 @@ else
 fi
 [ -n "$PRINTER_DATA_DIR" ] || die "Could not locate printer_data/config/printer.cfg. Set PLR_PRINTER_DATA_DIR and retry."
 
+# If root was used directly on a conventional BTT Pi installation (without
+# sudo/SUDO_USER), infer the Klipper account from printer_data ownership.
+# FlyOS normally owns this directory as root, so its root runtime is retained.
+if [ "$RUN_USER" = "root" ] && [ -z "${SUDO_USER:-}" ]; then
+    data_owner="$(stat -c '%U' "$PRINTER_DATA_DIR" 2>/dev/null || true)"
+    if [ -n "$data_owner" ] && [ "$data_owner" != "root" ] && id "$data_owner" >/dev/null 2>&1; then
+        RUN_USER="$data_owner"
+        passwd_home="$(getent passwd "$RUN_USER" 2>/dev/null | cut -d: -f6 || true)"
+        [ -n "$passwd_home" ] && USER_HOME="$passwd_home"
+    fi
+fi
+
 KLIPPER_DIR="${PLR_KLIPPER_DIR:-}"
 if [ -z "$KLIPPER_DIR" ]; then
     KLIPPER_CANDIDATES=("$USER_HOME/klipper" "/data/klipper" "/opt/klipper")
@@ -422,6 +434,14 @@ managed_services: klipper
 install_script: install.sh
 EOF
     ok "Moonraker Update Manager entry added"
+fi
+
+# If this installer ran as root for a non-root Klipper account, hand back
+# ownership of writable PLR work directories to the account that runs Klipper.
+if [ "$EUID" -eq 0 ] && [ "$RUN_USER" != "root" ] && id "$RUN_USER" >/dev/null 2>&1; then
+    RUN_GROUP="$(id -gn "$RUN_USER")"
+    chown -R "$RUN_USER:$RUN_GROUP" "$PLR_DIR" "$GCODE_DIR/plr"
+    ok "PLR writable directories assigned to $RUN_USER"
 fi
 
 # Make repository-local installer updates work even if the file was cloned

@@ -298,8 +298,12 @@ ok "PLR configuration and scripts installed"
 # ============================================================
 SUDOERS_FILE="/etc/sudoers.d/klipper-plr"
 SHUTDOWN_BIN="$(command -v shutdown 2>/dev/null || true)"
-[ -x "$SHUTDOWN_BIN" ] || { [ -x /sbin/shutdown ] && SHUTDOWN_BIN=/sbin/shutdown; }
-[ -x "$SHUTDOWN_BIN" ] || { [ -x /usr/sbin/shutdown ] && SHUTDOWN_BIN=/usr/sbin/shutdown; }
+if [ -z "$SHUTDOWN_BIN" ] || [ ! -x "$SHUTDOWN_BIN" ]; then
+    SHUTDOWN_BIN=""
+    for candidate in /sbin/shutdown /usr/sbin/shutdown /bin/shutdown; do
+        if [ -x "$candidate" ]; then SHUTDOWN_BIN="$candidate"; break; fi
+    done
+fi
 
 if [ "$PLR_SHUTDOWN" = "1" ]; then
     if [ -z "$SHUTDOWN_BIN" ]; then

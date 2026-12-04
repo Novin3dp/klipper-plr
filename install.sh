@@ -8,9 +8,9 @@ ok(){ echo -e "${G} OK ${N} $1"; }
 warn(){ echo -e "${Y}WARN${N} $1"; }
 die(){ echo -e "${R}FAIL${N} $1"; exit 1; }
 
-REPO_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-RUN_USER="\${SUDO_USER:-$(id -un)}"
-USER_HOME="\${HOME:-/root}"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RUN_USER="${SUDO_USER:-$(id -un)}"
+USER_HOME="${HOME:-/root}"
 if [ "$RUN_USER" != "$(id -un)" ]; then
     passwd_home="$(getent passwd "$RUN_USER" 2>/dev/null | cut -d: -f6 || true)"
     [ -n "$passwd_home" ] && USER_HOME="$passwd_home"
@@ -20,11 +20,11 @@ fi
 # live directly under HOME. This covers KIAUH/BTT Pi layouts and FlyOS, where
 # Klipper commonly lives in /data/klipper and printer_data in
 # /usr/share/printer_data (often exposed through ~/ symlinks).
-PRINTER_DATA_DIR="\${PLR_PRINTER_DATA_DIR:-}"
+PRINTER_DATA_DIR="${PLR_PRINTER_DATA_DIR:-}"
 if [ -z "$PRINTER_DATA_DIR" ]; then
     DATA_CANDIDATES=("$USER_HOME/printer_data" "/usr/share/printer_data")
     for candidate in /home/*/printer_data; do DATA_CANDIDATES+=("$candidate"); done
-    for candidate in "\${DATA_CANDIDATES[@]}"; do
+    for candidate in "${DATA_CANDIDATES[@]}"; do
         if [ -f "$candidate/config/printer.cfg" ]; then
             PRINTER_DATA_DIR="$(cd "$candidate" && pwd -P)"
             break
@@ -36,11 +36,11 @@ else
 fi
 [ -n "$PRINTER_DATA_DIR" ] || die "Could not locate printer_data/config/printer.cfg. Set PLR_PRINTER_DATA_DIR and retry."
 
-KLIPPER_DIR="\${PLR_KLIPPER_DIR:-}"
+KLIPPER_DIR="${PLR_KLIPPER_DIR:-}"
 if [ -z "$KLIPPER_DIR" ]; then
     KLIPPER_CANDIDATES=("$USER_HOME/klipper" "/data/klipper" "/opt/klipper")
     for candidate in /home/*/klipper; do KLIPPER_CANDIDATES+=("$candidate"); done
-    for candidate in "\${KLIPPER_CANDIDATES[@]}"; do
+    for candidate in "${KLIPPER_CANDIDATES[@]}"; do
         if [ -f "$candidate/klippy/extras/virtual_sdcard.py" ]; then
             KLIPPER_DIR="$(cd "$candidate" && pwd -P)"
             break
@@ -52,13 +52,13 @@ else
 fi
 [ -n "$KLIPPER_DIR" ] || die "Could not locate Klipper source. Set PLR_KLIPPER_DIR and retry."
 
-CONFIG_DIR="\${PRINTER_DATA_DIR}/config"
-GCODE_DIR="\${PRINTER_DATA_DIR}/gcodes"
-PLR_DIR="\${PRINTER_DATA_DIR}/plr"
-PRINTER_CFG="\${CONFIG_DIR}/printer.cfg"
-MOONRAKER_CFG="\${CONFIG_DIR}/moonraker.conf"
-SETTINGS_FILE="\${PLR_DIR}/install.conf"
-SHELL_EXT="\${KLIPPER_DIR}/klippy/extras/gcode_shell_command.py"
+CONFIG_DIR="${PRINTER_DATA_DIR}/config"
+GCODE_DIR="${PRINTER_DATA_DIR}/gcodes"
+PLR_DIR="${PRINTER_DATA_DIR}/plr"
+PRINTER_CFG="${CONFIG_DIR}/printer.cfg"
+MOONRAKER_CFG="${CONFIG_DIR}/moonraker.conf"
+SETTINGS_FILE="${PLR_DIR}/install.conf"
+SHELL_EXT="${KLIPPER_DIR}/klippy/extras/gcode_shell_command.py"
 SHELL_URL="https://raw.githubusercontent.com/dw-0/kiauh/master/kiauh/extensions/gcode_shell_cmd/assets/gcode_shell_command.py"
 SHUTDOWN_BIN="$(command -v shutdown 2>/dev/null || true)"
 [ -n "$SHUTDOWN_BIN" ] || SHUTDOWN_BIN="/sbin/shutdown"
@@ -66,7 +66,7 @@ SUDO_BIN="$(command -v sudo 2>/dev/null || true)"
 [ -n "$SUDO_BIN" ] || SUDO_BIN="/usr/bin/sudo"
 
 [ -f "$PRINTER_CFG" ] || die "printer.cfg not found: $PRINTER_CFG"
-[ -f "\${KLIPPER_DIR}/klippy/extras/virtual_sdcard.py" ] || die "Klipper not found: $KLIPPER_DIR"
+[ -f "${KLIPPER_DIR}/klippy/extras/virtual_sdcard.py" ] || die "Klipper not found: $KLIPPER_DIR"
 [ -d "$CONFIG_DIR" ] || die "Config directory not found: $CONFIG_DIR"
 
 echo ""
@@ -78,7 +78,7 @@ info "Runtime user: $RUN_USER"
 info "Klipper source: $KLIPPER_DIR"
 info "Printer data: $PRINTER_DATA_DIR"
 
-if ! grep -q "file_position" "\${KLIPPER_DIR}/klippy/extras/virtual_sdcard.py" 2>/dev/null; then
+if ! grep -q "file_position" "${KLIPPER_DIR}/klippy/extras/virtual_sdcard.py" 2>/dev/null; then
     die "This Klipper build does not expose virtual_sdcard.file_position. Update Klipper first."
 fi
 ok "Klipper file_position support detected"
@@ -98,11 +98,11 @@ if [ -f "$SETTINGS_FILE" ]; then
     # shellcheck disable=SC1090
     . "$SETTINGS_FILE"
 fi
-PLR_PIN_INVERT="\${PLR_PIN_INVERT:-1}"
-DEF_BED="\${DEF_BED:-60}"
-DEF_EXT="\${DEF_EXT:-240}"
-PLR_SHUTDOWN="\${PLR_SHUTDOWN:-0}"
-SHUTDOWN_DELAY="\${SHUTDOWN_DELAY:-3}"
+PLR_PIN_INVERT="${PLR_PIN_INVERT:-1}"
+DEF_BED="${DEF_BED:-60}"
+DEF_EXT="${DEF_EXT:-240}"
+PLR_SHUTDOWN="${PLR_SHUTDOWN:-0}"
+SHUTDOWN_DELAY="${SHUTDOWN_DELAY:-3}"
 
 INTERACTIVE=0
 if [[ -t 0 && -t 1 && -r /dev/tty ]]; then INTERACTIVE=1; fi
@@ -125,7 +125,7 @@ prompt_value() {
     else
         read -r -p "$label: " answer < /dev/tty || true
     fi
-    answer="\${answer:-$default}"
+    answer="${answer:-$default}"
     printf -v "$variable" '%s' "$answer"
 }
 
@@ -363,7 +363,7 @@ if [ "$PLR_SHUTDOWN" != "1" ]; then
     sed -i \
         -e 's|^\( *\)M118 PLR shutting down host|\1#M118 PLR shutting down host|' \
         -e 's|^\( *\)RUN_SHELL_COMMAND CMD=PLR_SHUTDOWN|\1#RUN_SHELL_COMMAND CMD=PLR_SHUTDOWN|' \
-        "\${CONFIG_DIR}/plr.cfg"
+        "${CONFIG_DIR}/plr.cfg"
     ok "Safe shutdown disabled (host stays powered after capture)"
 fi
 

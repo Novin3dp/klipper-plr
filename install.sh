@@ -60,6 +60,10 @@ MOONRAKER_CFG="\${CONFIG_DIR}/moonraker.conf"
 SETTINGS_FILE="\${PLR_DIR}/install.conf"
 SHELL_EXT="\${KLIPPER_DIR}/klippy/extras/gcode_shell_command.py"
 SHELL_URL="https://raw.githubusercontent.com/dw-0/kiauh/master/kiauh/extensions/gcode_shell_cmd/assets/gcode_shell_command.py"
+SHUTDOWN_BIN="$(command -v shutdown 2>/dev/null || true)"
+[ -n "$SHUTDOWN_BIN" ] || SHUTDOWN_BIN="/sbin/shutdown"
+SUDO_BIN="$(command -v sudo 2>/dev/null || true)"
+[ -n "$SUDO_BIN" ] || SUDO_BIN="/usr/bin/sudo"
 
 [ -f "$PRINTER_CFG" ] || die "printer.cfg not found: $PRINTER_CFG"
 [ -f "\${KLIPPER_DIR}/klippy/extras/virtual_sdcard.py" ] || die "Klipper not found: $KLIPPER_DIR"
@@ -227,7 +231,9 @@ subst(){
         -e "s|__Z_LIFT__|$Z_LIFT|g" \
         -e "s|__DEF_BED__|$DEF_BED|g" \
         -e "s|__DEF_EXT__|$DEF_EXT|g" \
-        -e "s|__SHUTDOWN_DELAY__|$SHUTDOWN_DELAY|g" "$1" > "$2"
+        -e "s|__SHUTDOWN_DELAY__|$SHUTDOWN_DELAY|g" \
+        -e "s|__SHUTDOWN_BIN__|$(sed_escape "$SHUTDOWN_BIN")|g" \
+        -e "s|__SUDO_BIN__|$(sed_escape "$SUDO_BIN")|g" "$1" > "$2"
 }
 
 info "Installing PLR files..."

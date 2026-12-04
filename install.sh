@@ -316,9 +316,12 @@ if [ "$PLR_SHUTDOWN" = "1" ]; then
         if [ "$EUID" -eq 0 ]; then
             have_sudo=1
         elif command -v sudo >/dev/null 2>&1; then
-            if sudo -n true 2>/dev/null; then
+            # Check permission for the exact shutdown binary. Testing
+            # "sudo -n true" would fail with the deliberately narrow sudoers
+            # rule installed below, breaking unattended Moonraker updates.
+            if sudo -n -l "$SHUTDOWN_BIN" >/dev/null 2>&1; then
                 have_sudo=1
-            else
+            elif [ "$INTERACTIVE" -eq 1 ]; then
                 echo ""
                 info "The shutdown rule needs root. You may be asked for your password."
                 sudo -v && have_sudo=1

@@ -2,16 +2,16 @@
 # Build a recovery G-code file from the exact saved power-loss position.
 set -u
 
-USER_HOME="__USER_HOME__"
+PRINTER_DATA_DIR="__PRINTER_DATA_DIR__"
 Z_LIFT=__Z_LIFT__
 DEFAULT_BED=__DEF_BED__
 DEFAULT_EXT=__DEF_EXT__
 
-GCODE_DIR="${USER_HOME}/printer_data/gcodes"
+GCODE_DIR="${PRINTER_DATA_DIR}/gcodes"
 PLR_PATH="${GCODE_DIR}/plr"
-PLR_DIR="${USER_HOME}/printer_data/plr"
-VARIABLES_FILE="${USER_HOME}/printer_data/config/variables.cfg"
-PRINTER_CFG="${USER_HOME}/printer_data/config/printer.cfg"
+PLR_DIR="${PRINTER_DATA_DIR}/plr"
+VARIABLES_FILE="${PRINTER_DATA_DIR}/config/variables.cfg"
+PRINTER_CFG="${PRINTER_DATA_DIR}/config/printer.cfg"
 
 SNAP=""
 PART=""

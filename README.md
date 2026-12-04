@@ -68,22 +68,58 @@ chmod +x install.sh uninstall.sh
 ./install.sh
 ```
 
+### Supported host platforms
+
+The installer supports both the standard KIAUH layout used by **BTT Pi / CB1**
+and the FlyOS layout used by **FLY Mini Pad**. It detects the Klipper source
+and `printer_data` directories rather than assuming they are both under
+`$HOME`:
+
+- BTT Pi / CB1: typically `~/klipper` and `~/printer_data`.
+- FlyOS / FLY Mini Pad: typically `/data/klipper` and
+  `/usr/share/printer_data` (the `/root/...` paths may be symlinks).
+
+On FlyOS, run the installer as the system's `root` user. On BTT Pi, run it
+as the Klipper service user (commonly `biqu`). If it is invoked through
+`sudo`, the installer uses `SUDO_USER` to locate that user's directories.
+If auto-detection is not suitable, override it explicitly:
+
+```bash
+PLR_PRINTER_DATA_DIR=/path/to/printer_data \
+PLR_KLIPPER_DIR=/path/to/klipper ./install.sh
+```
+
 ### Updating an existing installation
 
-If Klipper PLR was already installed from this repository, do **not** clone it again. Update the existing checkout and run the installer so the new files are copied into `printer_data` and any required configuration changes are applied:
+If Klipper PLR was already installed from this repository, update the existing
+checkout and run the installer so the new files are copied into
+`printer_data` and required configuration changes are applied:
 
 ```bash
 cd ~/klipper-plr && git pull && ./install.sh
 ```
 
-The installer keeps the previously saved printer-specific settings (such as the power-loss GPIO and Z lift) in `~/printer_data/plr/install.conf`, so an existing installation normally does not require entering them again.
+The installer saves printer-specific values in
+`printer_data/plr/install.conf`. **Every interactive run asks about the
+settings again**, showing the saved values in brackets; press Enter to keep a
+value or enter a new one. It asks for:
 
-The installer automatically detects the current user and standard Klipper/Moonraker paths. On a fresh installation it asks only for:
+1. Power-loss MCU GPIO pin (for example `PB2`).
+2. Input polarity (active-low/inverted or active-high/normal).
+3. Z lift in millimetres. This must be measured on the actual printer.
+4. Default bed temperature.
+5. Default nozzle temperature.
+6. Whether to shut down the host after capturing a power loss, and the delay
+   when enabled.
 
-1. **Power-loss GPIO**, for example `PB2`.
-2. **Z lift**, measured on the actual printer.
+Temperature defaults are used only when the source G-code's `START_PRINT`
+does not provide `BED_TEMP` / `EXTRUDER_TEMP`.
 
-The installer also asks for optional default bed/nozzle temperatures. Existing settings are stored locally in `printer_data/plr/install.conf`, so future Moonraker updates can reuse them.
+Moonraker's Update Manager runs without an interactive terminal. In that case
+the installer automatically reuses the saved settings and does not prompt.
+A first install must therefore be run once from SSH/terminal so the required
+pin and Z lift can be entered. You can also explicitly request this behaviour
+with `./install.sh --non-interactive`.
 
 ### Measuring Z lift
 

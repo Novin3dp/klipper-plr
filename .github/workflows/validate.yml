@@ -1,0 +1,21 @@
+name: Validate scripts
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Bash syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in install.sh uninstall.sh scripts/*.sh; do
+            bash -n "$script"
+          done
+      - name: Validate Python syntax
+        run: python3 -m py_compile scripts/patch_end_print.py
